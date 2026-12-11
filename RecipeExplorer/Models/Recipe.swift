@@ -1,6 +1,5 @@
 import Foundation
 
-/// A single recipe as returned by the DummyJSON `/recipes` endpoints.
 struct Recipe: Identifiable, Hashable, Sendable {
     let id: Int
     let name: String
@@ -22,14 +21,11 @@ struct Recipe: Identifiable, Hashable, Sendable {
 
     var totalTimeMinutes: Int { prepTimeMinutes + cookTimeMinutes }
 
-    /// Typed difficulty, if the API value is one we recognise.
     var difficultyLevel: Difficulty? { Difficulty(apiValue: difficulty) }
+
+    var category: RecipeCategory { RecipeCategory(mealTypes: mealType) }
 }
 
-// MARK: - Decodable
-
-// Implemented in an extension so the synthesized memberwise initializer
-// stays available (used by previews and tests).
 extension Recipe: Decodable {
     private enum CodingKeys: String, CodingKey {
         case id, name, ingredients, instructions, prepTimeMinutes, cookTimeMinutes,
@@ -37,8 +33,6 @@ extension Recipe: Decodable {
              rating, reviewCount, mealType
     }
 
-    /// Only `id` and `name` are required. Every other field falls back to a
-    /// sensible default so one malformed recipe can't break the whole list.
     init(from decoder: Decoder) throws {
         let c = try decoder.container(keyedBy: CodingKeys.self)
         id = try c.decode(Int.self, forKey: .id)

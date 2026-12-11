@@ -1,15 +1,18 @@
 import SwiftUI
 
-/// Main screen: searchable, filterable, infinitely-scrolling recipe list.
 struct RecipeListView: View {
     @Bindable var viewModel: RecipeListViewModel
 
     var body: some View {
         NavigationStack {
             List {
-                ForEach(viewModel.filteredRecipes) { recipe in
-                    NavigationLink(value: recipe) {
-                        RecipeRowView(recipe: recipe)
+                ForEach(viewModel.sections) { section in
+                    Section(section.category.title) {
+                        ForEach(section.recipes) { recipe in
+                            NavigationLink(value: recipe) {
+                                RecipeRowView(recipe: recipe)
+                            }
+                        }
                     }
                 }
 
@@ -18,24 +21,20 @@ struct RecipeListView: View {
                 }
             }
             .listStyle(.plain)
-            .safeAreaInset(edge: .top, spacing: 0) {
-                if showsFilterBar {
-                    DifficultyFilterBar(
-                        options: viewModel.availableDifficulties,
-                        selection: $viewModel.selectedDifficulty,
-                        count: { viewModel.count(for: $0) }
-                    )
-                }
-            }
             .overlay { overlayContent }
             .navigationTitle("Recipes")
             .navigationDestination(for: Recipe.self) { recipe in
                 RecipeDetailView(recipe: recipe)
             }
+            .toolbar {
+                ToolbarItem(placement: .topBarTrailing) {
+                    difficultyMenu
+                }
+            }
             .searchable(
                 text: $viewModel.searchText,
                 placement: .navigationBarDrawer(displayMode: .always),
-                prompt: "Search recipes, e.g. pizza"
+                prompt: "Search recipes"
             )
             .autocorrectionDisabled()
             .onChange(of: viewModel.searchText) {
@@ -61,32 +60,43 @@ struct RecipeListView: View {
         }
     }
 
-    // MARK: - Subviews
-
-    private var showsFilterBar: Bool {
-        !viewModel.recipes.isEmpty || viewModel.selectedDifficulty != nil
+    private var difficultyMenu: some View {
+        Menu {
+            Picker("Difficulty", selection: $viewModel.selectedDifficulty) {
+                Text("All").tag(String?.none)
+                ForEach(viewModel.availableDifficulties, id: \.self) { difficulty in
+                    Text(difficulty).tag(Optional(difficulty))
+                }
+            }
+            .pickerStyle(.inline)
+        } label: {
+            Label(
+                "Difficulty",
+                systemImage: viewModel.selectedDifficulty == nil
+                    ? "line.3.horizontal.decrease.circle"
+                    : "line.3.horizontal.decrease.circle.fill"
+            )
+        }
+        .disabled(viewModel.recipes.isEmpty && viewModel.selectedDifficulty == nil)
     }
 
-    /// Loading / error / empty states shown over the (empty) list.
-    /// The list stays underneath so pull-to-refresh keeps working.
     @ViewBuilder
     private var overlayContent: some View {
         switch viewModel.state {
         case .idle, .loading:
             if viewModel.recipes.isEmpty {
-                ProgressView(viewModel.isSearching ? "Searching…" : "Loading recipes…")
+                ProgressView()
             }
 
         case .failed(let message):
             ContentUnavailableView {
-                Label("Couldn't Load Recipes", systemImage: "wifi.exclamationmark")
+                Label("Couldn't Load Recipes", systemImage: "wifi.slash")
             } description: {
                 Text(message)
             } actions: {
                 Button("Try Again") {
                     Task { await viewModel.reload() }
                 }
-                .buttonStyle(.borderedProminent)
             }
 
         case .loaded:
@@ -101,26 +111,19 @@ struct RecipeListView: View {
                     )
                 }
             } else if viewModel.filteredRecipes.isEmpty, !viewModel.hasMore {
-                // Only shown once every page has been checked for matches.
                 ContentUnavailableView {
-                    Label("No \(viewModel.selectedDifficulty ?? "") Recipes", systemImage: "line.3.horizontal.decrease.circle")
+                    Label("No \(viewModel.selectedDifficulty ?? "") Recipes", systemImage: "fork.knife")
                 } description: {
-                    Text(viewModel.isSearching
-                         ? "None of the results for “\(viewModel.activeQuery)” match this difficulty."
-                         : "No recipes match this difficulty.")
+                    Text("Try a different difficulty.")
                 } actions: {
                     Button("Show All") {
-                        withAnimation { viewModel.clearFilters() }
+                        viewModel.clearFilters()
                     }
-                    .buttonStyle(.bordered)
                 }
             }
         }
     }
 
-    /// Infinite scroll: when this row appears, the next page is fetched.
-    /// `.task(id:)` re-runs whenever more recipes arrive, so if the filtered
-    /// list is still too short to fill the screen it keeps loading.
     @ViewBuilder
     private var paginationFooter: some View {
         if let error = viewModel.loadMoreError {
@@ -132,31 +135,18 @@ struct RecipeListView: View {
                 Button("Retry") {
                     Task { await viewModel.loadMore() }
                 }
-                .buttonStyle(.bordered)
             }
             .frame(maxWidth: .infinity)
             .padding(.vertical, 12)
             .listRowSeparator(.hidden)
         } else if viewModel.hasMore {
-            HStack(spacing: 8) {
-                ProgressView()
-                Text("Loading more…")
-                    .font(.footnote)
-                    .foregroundStyle(.secondary)
-            }
-            .frame(maxWidth: .infinity)
-            .padding(.vertical, 12)
-            .listRowSeparator(.hidden)
-            .task(id: viewModel.recipes.count) {
-                await viewModel.loadMore()
-            }
-        } else if !viewModel.filteredRecipes.isEmpty {
-            Text("You've reached the end · \(viewModel.recipes.count) recipes")
-                .font(.footnote)
-                .foregroundStyle(.secondary)
+            ProgressView()
                 .frame(maxWidth: .infinity)
                 .padding(.vertical, 12)
                 .listRowSeparator(.hidden)
+                .task(id: viewModel.recipes.count) {
+                    await viewModel.loadMore()
+                }
         }
     }
 

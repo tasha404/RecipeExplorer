@@ -1,6 +1,5 @@
 import Foundation
 
-/// Builds URLs for the DummyJSON recipe API.
 enum RecipeEndpoint: Equatable {
     case list(limit: Int, skip: Int)
     case search(query: String, limit: Int, skip: Int)

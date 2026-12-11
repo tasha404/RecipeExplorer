@@ -1,7 +1,5 @@
 import Foundation
 
-/// Errors surfaced by the networking layer, each with a message that is
-/// safe to show directly to the user.
 enum APIError: Error, Equatable {
     case invalidURL
     case network(URLError)
@@ -35,7 +33,6 @@ enum APIError: Error, Equatable {
         }
     }
 
-    /// Converts any error into a user-facing message.
     static func message(for error: Error) -> String {
         if let apiError = error as? APIError { return apiError.userMessage }
         if let urlError = error as? URLError { return APIError.network(urlError).userMessage }
@@ -44,8 +41,6 @@ enum APIError: Error, Equatable {
 }
 
 extension Error {
-    /// True for task cancellation, which should never be shown as an error
-    /// (e.g. a search superseded by newer typing, or a view disappearing).
     var isCancellation: Bool {
         if self is CancellationError { return true }
         if let urlError = self as? URLError, urlError.code == .cancelled { return true }

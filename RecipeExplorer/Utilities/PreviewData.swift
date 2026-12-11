@@ -1,7 +1,6 @@
 #if DEBUG
 import Foundation
 
-/// Sample data for SwiftUI previews (excluded from Release builds).
 enum PreviewData {
     static let recipes: [Recipe] = [
         Recipe(
@@ -32,36 +31,51 @@ enum PreviewData {
             mealType: ["Dinner"]
         ),
         Recipe(
-            id: 2,
-            name: "Vegetarian Stir-Fry",
-            ingredients: [
-                "Tofu, cubed", "Broccoli florets", "Carrots, sliced", "Bell peppers, sliced",
-                "Soy sauce", "Ginger, minced", "Garlic, minced", "Sesame oil", "Cooked rice for serving"
-            ],
+            id: 7,
+            name: "Tomato Basil Bruschetta",
+            ingredients: ["Baguette", "Tomatoes", "Fresh basil", "Garlic", "Olive oil", "Balsamic glaze"],
             instructions: [
-                "In a wok, heat sesame oil over medium-high heat.",
-                "Add minced ginger and garlic, sauté until fragrant.",
-                "Add cubed tofu and stir-fry until golden brown.",
-                "Add broccoli, carrots, and bell peppers. Cook until vegetables are tender.",
-                "Pour soy sauce over the mixture and toss to combine.",
-                "Serve over cooked rice."
+                "Slice and toast the baguette.",
+                "Dice the tomatoes and chop the basil.",
+                "Mix tomatoes, basil, garlic and olive oil.",
+                "Spoon onto the toast and drizzle with balsamic glaze."
             ],
             prepTimeMinutes: 15,
-            cookTimeMinutes: 20,
-            servings: 3,
-            difficulty: "Medium",
-            cuisine: "Asian",
-            caloriesPerServing: 250,
-            tags: ["Vegetarian", "Stir-fry", "Asian"],
-            image: "https://cdn.dummyjson.com/recipe-images/2.webp",
+            cookTimeMinutes: 10,
+            servings: 6,
+            difficulty: "Easy",
+            cuisine: "Italian",
+            caloriesPerServing: 120,
+            tags: ["Bruschetta", "Italian"],
+            image: "https://cdn.dummyjson.com/recipe-images/7.webp",
             rating: 4.7,
-            reviewCount: 26,
-            mealType: ["Lunch"]
+            reviewCount: 95,
+            mealType: ["Appetizer"]
+        ),
+        Recipe(
+            id: 22,
+            name: "Mango Lassi",
+            ingredients: ["Ripe mangoes", "Plain yogurt", "Milk", "Sugar", "Cardamom", "Ice cubes"],
+            instructions: [
+                "Blend mangoes, yogurt, milk, sugar and cardamom until smooth.",
+                "Add ice cubes and blend again.",
+                "Serve chilled."
+            ],
+            prepTimeMinutes: 10,
+            cookTimeMinutes: 0,
+            servings: 2,
+            difficulty: "Easy",
+            cuisine: "Indian",
+            caloriesPerServing: 180,
+            tags: ["Lassi", "Mango"],
+            image: "https://cdn.dummyjson.com/recipe-images/22.webp",
+            rating: 4.7,
+            reviewCount: 44,
+            mealType: ["Beverage"]
         )
     ]
 }
 
-/// Offline service for previews.
 struct PreviewRecipeService: RecipeServiceProtocol {
     var failing = false
 

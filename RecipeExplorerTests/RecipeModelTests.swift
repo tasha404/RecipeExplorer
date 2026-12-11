@@ -3,8 +3,6 @@ import XCTest
 
 final class RecipeModelTests: XCTestCase {
 
-    // MARK: - Decoding
-
     func testDecodesRecipePage() throws {
         let json = """
         {
@@ -41,8 +39,8 @@ final class RecipeModelTests: XCTestCase {
         let recipe = try XCTUnwrap(page.recipes.first)
         XCTAssertEqual(recipe.id, 1)
         XCTAssertEqual(recipe.name, "Classic Margherita Pizza")
-        XCTAssertEqual(recipe.difficulty, "Easy")
         XCTAssertEqual(recipe.difficultyLevel, .easy)
+        XCTAssertEqual(recipe.category, .mainDishes)
         XCTAssertEqual(recipe.totalTimeMinutes, 35)
         XCTAssertEqual(recipe.rating, 4.6, accuracy: 0.001)
         XCTAssertEqual(recipe.imageURL?.absoluteString, "https://cdn.dummyjson.com/recipe-images/1.webp")
@@ -58,9 +56,8 @@ final class RecipeModelTests: XCTestCase {
         XCTAssertEqual(recipe.difficulty, "")
         XCTAssertNil(recipe.difficultyLevel)
         XCTAssertNil(recipe.imageURL)
+        XCTAssertEqual(recipe.category, .mainDishes)
     }
-
-    // MARK: - Endpoints
 
     func testListEndpointURL() throws {
         let url = try XCTUnwrap(RecipeEndpoint.list(limit: 10, skip: 20).url)
@@ -72,7 +69,19 @@ final class RecipeModelTests: XCTestCase {
         XCTAssertEqual(url.absoluteString, "https://dummyjson.com/recipes/search?q=chicken%20curry&limit=10&skip=0")
     }
 
-    // MARK: - Difficulty
+    func testCategoryMapping() {
+        XCTAssertEqual(RecipeCategory(mealTypes: ["Beverage"]), .drinks)
+        XCTAssertEqual(RecipeCategory(mealTypes: ["Breakfast", "Beverage"]), .drinks)
+        XCTAssertEqual(RecipeCategory(mealTypes: ["Dessert"]), .desserts)
+        XCTAssertEqual(RecipeCategory(mealTypes: ["Snack", "Dessert"]), .desserts)
+        XCTAssertEqual(RecipeCategory(mealTypes: ["Appetizer"]), .appetizers)
+        XCTAssertEqual(RecipeCategory(mealTypes: ["Appetizer", "Lunch"]), .appetizers)
+        XCTAssertEqual(RecipeCategory(mealTypes: ["Snack", "Side Dish"]), .appetizers)
+        XCTAssertEqual(RecipeCategory(mealTypes: ["Lunch", "Dinner", "Snacks"]), .mainDishes)
+        XCTAssertEqual(RecipeCategory(mealTypes: ["Lunch", "Side Dish"]), .mainDishes)
+        XCTAssertEqual(RecipeCategory(mealTypes: ["Breakfast"]), .mainDishes)
+        XCTAssertEqual(RecipeCategory(mealTypes: []), .mainDishes)
+    }
 
     func testDifficultyParsingIsCaseInsensitive() {
         XCTAssertEqual(Difficulty(apiValue: "medium"), .medium)
@@ -87,8 +96,6 @@ final class RecipeModelTests: XCTestCase {
         XCTAssertEqual(sorted, ["Easy", "Medium", "Hard", "Expert"])
     }
 
-    // MARK: - Errors
-
     func testOfflineErrorHasFriendlyMessage() {
         let message = APIError.message(for: URLError(.notConnectedToInternet))
         XCTAssertTrue(message.contains("offline"))
@@ -101,27 +108,25 @@ final class RecipeModelTests: XCTestCase {
         XCTAssertFalse(APIError.badStatus(500).isCancellation)
     }
 
-    // MARK: - Detail view model
-
     @MainActor
-    func testDetailViewModelFormatsAndTracksProgress() {
-        let recipe = MockRecipeService.makeRecipe(id: 1, name: "Test")
+    func testDetailViewModel() {
+        let recipe = MockRecipeService.makeRecipe(id: 1, name: "Test", difficulty: "Medium")
         let viewModel = RecipeDetailViewModel(recipe: recipe)
 
         XCTAssertEqual(RecipeDetailViewModel.formatMinutes(45), "45 min")
         XCTAssertEqual(RecipeDetailViewModel.formatMinutes(60), "1 h")
         XCTAssertEqual(RecipeDetailViewModel.formatMinutes(95), "1 h 35 min")
-        XCTAssertEqual(RecipeDetailViewModel.formatMinutes(0), "—")
+        XCTAssertEqual(RecipeDetailViewModel.formatMinutes(0), "-")
 
-        XCTAssertEqual(viewModel.ingredientProgressText, "0 of 2 ready")
+        XCTAssertEqual(viewModel.subtitle, "Test · Main Dishes")
+        XCTAssertTrue(viewModel.detailRows.contains(.init(title: "Difficulty", value: "Medium")))
+        XCTAssertEqual(viewModel.ratingText, "4.5 (10 reviews)")
+
         viewModel.toggleIngredient(0)
-        viewModel.toggleIngredient(1)
-        XCTAssertTrue(viewModel.allIngredientsChecked)
-        viewModel.toggleStep(0)
-        XCTAssertTrue(viewModel.hasProgress)
+        XCTAssertTrue(viewModel.isIngredientChecked(0))
+        viewModel.toggleIngredient(0)
+        XCTAssertFalse(viewModel.isIngredientChecked(0))
 
-        viewModel.resetProgress()
-        XCTAssertFalse(viewModel.hasProgress)
         XCTAssertTrue(viewModel.shareText.contains("Ingredients"))
     }
 }

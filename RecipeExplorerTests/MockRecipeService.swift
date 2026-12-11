@@ -1,7 +1,6 @@
 import Foundation
 @testable import RecipeExplorer
 
-/// Test double that serves recipes from memory and records every request.
 final class MockRecipeService: RecipeServiceProtocol, @unchecked Sendable {
 
     enum Call: Equatable {
@@ -13,9 +12,7 @@ final class MockRecipeService: RecipeServiceProtocol, @unchecked Sendable {
     private var _calls: [Call] = []
     var calls: [Call] { lock.withLock { _calls } }
 
-    /// All recipes the "server" knows about.
     var allRecipes: [Recipe]
-    /// When set, every request throws this error.
     var error: Error?
 
     init(recipes: [Recipe] = MockRecipeService.makeRecipes(count: 25), error: Error? = nil) {
@@ -41,10 +38,6 @@ final class MockRecipeService: RecipeServiceProtocol, @unchecked Sendable {
         return RecipePage(recipes: slice, total: recipes.count, skip: skip, limit: limit)
     }
 
-    // MARK: - Fixtures
-
-    /// Recipes named "Recipe 1…n", cycling Easy / Medium / Hard,
-    /// with every 5th one called "Pizza n" for search tests.
     static func makeRecipes(count: Int) -> [Recipe] {
         let difficulties = ["Easy", "Medium", "Hard"]
         return (1...count).map { id in
@@ -56,7 +49,12 @@ final class MockRecipeService: RecipeServiceProtocol, @unchecked Sendable {
         }
     }
 
-    static func makeRecipe(id: Int, name: String, difficulty: String = "Easy") -> Recipe {
+    static func makeRecipe(
+        id: Int,
+        name: String,
+        difficulty: String = "Easy",
+        mealType: [String] = ["Dinner"]
+    ) -> Recipe {
         Recipe(
             id: id,
             name: name,
@@ -72,7 +70,7 @@ final class MockRecipeService: RecipeServiceProtocol, @unchecked Sendable {
             image: "https://example.com/\(id).webp",
             rating: 4.5,
             reviewCount: 10,
-            mealType: ["Dinner"]
+            mealType: mealType
         )
     }
 }

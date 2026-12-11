@@ -8,8 +8,6 @@ final class RecipeListViewModelTests: XCTestCase {
         RecipeListViewModel(service: service, pageSize: 10, searchDebounce: .zero)
     }
 
-    // MARK: - Initial load
-
     func testInitialLoadFetchesFirstPageOfTen() async {
         let service = MockRecipeService()
         let viewModel = makeViewModel(service: service)
@@ -58,8 +56,6 @@ final class RecipeListViewModelTests: XCTestCase {
         XCTAssertEqual(viewModel.recipes.count, 10)
     }
 
-    // MARK: - Pagination
-
     func testLoadMoreAppendsNextPageUsingSkip() async {
         let service = MockRecipeService()
         let viewModel = makeViewModel(service: service)
@@ -68,7 +64,6 @@ final class RecipeListViewModelTests: XCTestCase {
         await viewModel.loadMore()
 
         XCTAssertEqual(service.calls.last, .list(limit: 10, skip: 10))
-        XCTAssertEqual(viewModel.recipes.count, 20)
         XCTAssertEqual(viewModel.recipes.map(\.id), Array(1...20))
     }
 
@@ -84,7 +79,7 @@ final class RecipeListViewModelTests: XCTestCase {
 
         let callsBefore = service.calls.count
         await viewModel.loadMore()
-        XCTAssertEqual(service.calls.count, callsBefore, "No request once everything is loaded")
+        XCTAssertEqual(service.calls.count, callsBefore)
     }
 
     func testLoadMoreFailureKeepsExistingRecipes() async {
@@ -101,14 +96,11 @@ final class RecipeListViewModelTests: XCTestCase {
         XCTAssertFalse(viewModel.isLoadingMore)
     }
 
-    // MARK: - Refresh
-
     func testRefreshResetsToFirstPage() async {
         let service = MockRecipeService()
         let viewModel = makeViewModel(service: service)
         await viewModel.loadInitialIfNeeded()
         await viewModel.loadMore()
-        XCTAssertEqual(viewModel.recipes.count, 20)
 
         await viewModel.refresh()
 
@@ -129,8 +121,6 @@ final class RecipeListViewModelTests: XCTestCase {
         XCTAssertNotNil(viewModel.refreshError)
     }
 
-    // MARK: - Search
-
     func testSearchUsesSearchEndpointWithQuery() async {
         let service = MockRecipeService()
         let viewModel = makeViewModel(service: service)
@@ -141,7 +131,6 @@ final class RecipeListViewModelTests: XCTestCase {
         XCTAssertEqual(service.calls.last, .search(query: "pizza", limit: 10, skip: 0))
         XCTAssertEqual(viewModel.activeQuery, "pizza")
         XCTAssertEqual(viewModel.recipes.map(\.name), ["Pizza 5", "Pizza 10", "Pizza 15", "Pizza 20", "Pizza 25"])
-        XCTAssertEqual(viewModel.total, 5)
         XCTAssertFalse(viewModel.hasMore)
     }
 
@@ -179,8 +168,6 @@ final class RecipeListViewModelTests: XCTestCase {
         XCTAssertEqual(viewModel.recipes.count, 15)
     }
 
-    // MARK: - Difficulty filter (client-side)
-
     func testDifficultyFilterIsClientSide() async {
         let service = MockRecipeService()
         let viewModel = makeViewModel(service: service)
@@ -189,10 +176,10 @@ final class RecipeListViewModelTests: XCTestCase {
 
         viewModel.selectedDifficulty = "Hard"
 
-        XCTAssertEqual(service.calls.count, callsBefore, "Filtering must not hit the API")
+        XCTAssertEqual(service.calls.count, callsBefore)
         XCTAssertFalse(viewModel.filteredRecipes.isEmpty)
         XCTAssertTrue(viewModel.filteredRecipes.allSatisfy { $0.difficulty == "Hard" })
-        XCTAssertEqual(viewModel.recipes.count, 10, "Underlying data is untouched")
+        XCTAssertEqual(viewModel.recipes.count, 10)
     }
 
     func testFilterIsCaseInsensitive() async {
@@ -202,8 +189,8 @@ final class RecipeListViewModelTests: XCTestCase {
 
         viewModel.selectedDifficulty = "easy"
 
-        XCTAssertEqual(viewModel.filteredRecipes.count, viewModel.count(for: "Easy"))
-        XCTAssertGreaterThan(viewModel.filteredRecipes.count, 0)
+        XCTAssertFalse(viewModel.filteredRecipes.isEmpty)
+        XCTAssertTrue(viewModel.filteredRecipes.allSatisfy { $0.difficulty == "Easy" })
     }
 
     func testClearFiltersShowsAllRecipes() async {
@@ -229,8 +216,6 @@ final class RecipeListViewModelTests: XCTestCase {
         await viewModel.loadInitialIfNeeded()
 
         XCTAssertEqual(viewModel.availableDifficulties, ["Easy", "Medium", "Hard"])
-        XCTAssertEqual(viewModel.count(for: "Easy"), 2)
-        XCTAssertEqual(viewModel.count(for: nil), 4)
     }
 
     func testFilterSurvivesNewSearch() async {
@@ -243,5 +228,44 @@ final class RecipeListViewModelTests: XCTestCase {
 
         XCTAssertEqual(viewModel.selectedDifficulty, "Medium")
         XCTAssertTrue(viewModel.filteredRecipes.allSatisfy { $0.difficulty == "Medium" })
+    }
+
+    func testRecipesAreGroupedIntoSectionsInCourseOrder() async {
+        let recipes = [
+            MockRecipeService.makeRecipe(id: 1, name: "Lassi", mealType: ["Beverage"]),
+            MockRecipeService.makeRecipe(id: 2, name: "Pizza", mealType: ["Dinner"]),
+            MockRecipeService.makeRecipe(id: 3, name: "Tiramisu", mealType: ["Dessert"]),
+            MockRecipeService.makeRecipe(id: 4, name: "Bruschetta", mealType: ["Appetizer"]),
+            MockRecipeService.makeRecipe(id: 5, name: "Curry", mealType: ["Lunch", "Dinner"])
+        ]
+        let viewModel = makeViewModel(service: MockRecipeService(recipes: recipes))
+        await viewModel.loadInitialIfNeeded()
+
+        XCTAssertEqual(viewModel.sections.map(\.category), [.appetizers, .mainDishes, .desserts, .drinks])
+        XCTAssertEqual(viewModel.sections[1].recipes.map(\.name), ["Pizza", "Curry"])
+    }
+
+    func testEmptySectionsAreHidden() async {
+        let recipes = [
+            MockRecipeService.makeRecipe(id: 1, name: "Pizza", mealType: ["Dinner"]),
+            MockRecipeService.makeRecipe(id: 2, name: "Mojito", mealType: ["Beverage"])
+        ]
+        let viewModel = makeViewModel(service: MockRecipeService(recipes: recipes))
+        await viewModel.loadInitialIfNeeded()
+
+        XCTAssertEqual(viewModel.sections.map(\.category), [.mainDishes, .drinks])
+    }
+
+    func testSectionsRespectDifficultyFilter() async {
+        let recipes = [
+            MockRecipeService.makeRecipe(id: 1, name: "Pizza", difficulty: "Easy", mealType: ["Dinner"]),
+            MockRecipeService.makeRecipe(id: 2, name: "Tiramisu", difficulty: "Medium", mealType: ["Dessert"])
+        ]
+        let viewModel = makeViewModel(service: MockRecipeService(recipes: recipes))
+        await viewModel.loadInitialIfNeeded()
+
+        viewModel.selectedDifficulty = "Medium"
+
+        XCTAssertEqual(viewModel.sections.map(\.category), [.desserts])
     }
 }

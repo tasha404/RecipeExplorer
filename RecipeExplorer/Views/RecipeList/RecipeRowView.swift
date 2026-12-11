@@ -1,51 +1,41 @@
 import SwiftUI
 
-/// One row in the recipe list: image, title and key details.
 struct RecipeRowView: View {
     let recipe: Recipe
 
+    private var subtitle: String {
+        [recipe.cuisine, recipe.difficulty]
+            .filter { !$0.isEmpty }
+            .joined(separator: " · ")
+    }
+
+    private var details: String {
+        let rating = String(format: "%.1f", recipe.rating)
+        return "★ \(rating) · \(recipe.totalTimeMinutes) min · \(recipe.caloriesPerServing) kcal"
+    }
+
     var body: some View {
-        HStack(alignment: .top, spacing: 12) {
+        HStack(spacing: 12) {
             RecipeImageView(url: recipe.imageURL)
-                .frame(width: 84, height: 84)
-                .clipShape(RoundedRectangle(cornerRadius: 12, style: .continuous))
+                .frame(width: 64, height: 64)
+                .clipShape(RoundedRectangle(cornerRadius: 8, style: .continuous))
 
-            VStack(alignment: .leading, spacing: 6) {
+            VStack(alignment: .leading, spacing: 2) {
                 Text(recipe.name)
-                    .font(.headline)
+                    .font(.body.weight(.medium))
                     .lineLimit(2)
-
-                HStack(spacing: 6) {
-                    if !recipe.cuisine.isEmpty {
-                        Text(recipe.cuisine)
-                            .font(.subheadline)
-                            .foregroundStyle(.secondary)
-                    }
-                    DifficultyBadge(difficulty: recipe.difficulty)
+                if !subtitle.isEmpty {
+                    Text(subtitle)
+                        .font(.subheadline)
+                        .foregroundStyle(.secondary)
                 }
-
-                HStack(spacing: 12) {
-                    RatingLabel(rating: recipe.rating, reviewCount: recipe.reviewCount)
-                    Label("\(recipe.totalTimeMinutes) min", systemImage: "clock")
-                    Label("\(recipe.caloriesPerServing) kcal", systemImage: "flame")
-                }
-                .font(.caption)
-                .foregroundStyle(.secondary)
-                .labelStyle(CompactLabelStyle())
+                Text(details)
+                    .font(.footnote)
+                    .foregroundStyle(.secondary)
             }
         }
-        .padding(.vertical, 4)
+        .padding(.vertical, 2)
         .accessibilityElement(children: .combine)
-    }
-}
-
-/// Icon + title with tight spacing, for dense metadata rows.
-private struct CompactLabelStyle: LabelStyle {
-    func makeBody(configuration: Configuration) -> some View {
-        HStack(spacing: 3) {
-            configuration.icon
-            configuration.title
-        }
     }
 }
 

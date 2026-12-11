@@ -1,12 +1,10 @@
 import Foundation
 
-/// Abstraction over the recipe API so view models can be tested with a mock.
 protocol RecipeServiceProtocol: Sendable {
     func fetchRecipes(limit: Int, skip: Int) async throws -> RecipePage
     func searchRecipes(query: String, limit: Int, skip: Int) async throws -> RecipePage
 }
 
-/// Live implementation backed by `URLSession` (no third-party libraries).
 struct RecipeService: RecipeServiceProtocol {
     private let session: URLSession
 
@@ -21,8 +19,6 @@ struct RecipeService: RecipeServiceProtocol {
     func searchRecipes(query: String, limit: Int, skip: Int) async throws -> RecipePage {
         try await request(.search(query: query, limit: limit, skip: skip))
     }
-
-    // MARK: - Private
 
     private func request<T: Decodable>(_ endpoint: RecipeEndpoint) async throws -> T {
         guard let url = endpoint.url else { throw APIError.invalidURL }
