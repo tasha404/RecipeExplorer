@@ -6,13 +6,9 @@ struct RecipeListView: View {
     var body: some View {
         NavigationStack {
             List {
-                ForEach(viewModel.sections) { section in
-                    Section(section.category.title) {
-                        ForEach(section.recipes) { recipe in
-                            NavigationLink(value: recipe) {
-                                RecipeRowView(recipe: recipe)
-                            }
-                        }
+                ForEach(viewModel.filteredRecipes) { recipe in
+                    NavigationLink(value: recipe) {
+                        RecipeRowView(recipe: recipe)
                     }
                 }
 
@@ -21,15 +17,15 @@ struct RecipeListView: View {
                 }
             }
             .listStyle(.plain)
+            .safeAreaInset(edge: .top, spacing: 0) {
+                if !viewModel.availableDifficulties.isEmpty {
+                    difficultyPicker
+                }
+            }
             .overlay { overlayContent }
             .navigationTitle("Recipes")
             .navigationDestination(for: Recipe.self) { recipe in
                 RecipeDetailView(recipe: recipe)
-            }
-            .toolbar {
-                ToolbarItem(placement: .topBarTrailing) {
-                    difficultyMenu
-                }
             }
             .searchable(
                 text: $viewModel.searchText,
@@ -60,24 +56,17 @@ struct RecipeListView: View {
         }
     }
 
-    private var difficultyMenu: some View {
-        Menu {
-            Picker("Difficulty", selection: $viewModel.selectedDifficulty) {
-                Text("All").tag(String?.none)
-                ForEach(viewModel.availableDifficulties, id: \.self) { difficulty in
-                    Text(difficulty).tag(Optional(difficulty))
-                }
+    private var difficultyPicker: some View {
+        Picker("Difficulty", selection: $viewModel.selectedDifficulty) {
+            Text("All").tag(String?.none)
+            ForEach(viewModel.availableDifficulties, id: \.self) { difficulty in
+                Text(difficulty).tag(Optional(difficulty))
             }
-            .pickerStyle(.inline)
-        } label: {
-            Label(
-                "Difficulty",
-                systemImage: viewModel.selectedDifficulty == nil
-                    ? "line.3.horizontal.decrease.circle"
-                    : "line.3.horizontal.decrease.circle.fill"
-            )
         }
-        .disabled(viewModel.recipes.isEmpty && viewModel.selectedDifficulty == nil)
+        .pickerStyle(.segmented)
+        .padding(.horizontal)
+        .padding(.vertical, 8)
+        .background(.bar)
     }
 
     @ViewBuilder
@@ -147,6 +136,13 @@ struct RecipeListView: View {
                 .task(id: viewModel.recipes.count) {
                     await viewModel.loadMore()
                 }
+        } else if !viewModel.filteredRecipes.isEmpty {
+            Text("No more recipes")
+                .font(.footnote)
+                .foregroundStyle(.secondary)
+                .frame(maxWidth: .infinity)
+                .padding(.vertical, 12)
+                .listRowSeparator(.hidden)
         }
     }
 

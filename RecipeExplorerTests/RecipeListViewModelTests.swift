@@ -229,43 +229,4 @@ final class RecipeListViewModelTests: XCTestCase {
         XCTAssertEqual(viewModel.selectedDifficulty, "Medium")
         XCTAssertTrue(viewModel.filteredRecipes.allSatisfy { $0.difficulty == "Medium" })
     }
-
-    func testRecipesAreGroupedIntoSectionsInCourseOrder() async {
-        let recipes = [
-            MockRecipeService.makeRecipe(id: 1, name: "Lassi", mealType: ["Beverage"]),
-            MockRecipeService.makeRecipe(id: 2, name: "Pizza", mealType: ["Dinner"]),
-            MockRecipeService.makeRecipe(id: 3, name: "Tiramisu", mealType: ["Dessert"]),
-            MockRecipeService.makeRecipe(id: 4, name: "Bruschetta", mealType: ["Appetizer"]),
-            MockRecipeService.makeRecipe(id: 5, name: "Curry", mealType: ["Lunch", "Dinner"])
-        ]
-        let viewModel = makeViewModel(service: MockRecipeService(recipes: recipes))
-        await viewModel.loadInitialIfNeeded()
-
-        XCTAssertEqual(viewModel.sections.map(\.category), [.appetizers, .mainDishes, .desserts, .drinks])
-        XCTAssertEqual(viewModel.sections[1].recipes.map(\.name), ["Pizza", "Curry"])
-    }
-
-    func testEmptySectionsAreHidden() async {
-        let recipes = [
-            MockRecipeService.makeRecipe(id: 1, name: "Pizza", mealType: ["Dinner"]),
-            MockRecipeService.makeRecipe(id: 2, name: "Mojito", mealType: ["Beverage"])
-        ]
-        let viewModel = makeViewModel(service: MockRecipeService(recipes: recipes))
-        await viewModel.loadInitialIfNeeded()
-
-        XCTAssertEqual(viewModel.sections.map(\.category), [.mainDishes, .drinks])
-    }
-
-    func testSectionsRespectDifficultyFilter() async {
-        let recipes = [
-            MockRecipeService.makeRecipe(id: 1, name: "Pizza", difficulty: "Easy", mealType: ["Dinner"]),
-            MockRecipeService.makeRecipe(id: 2, name: "Tiramisu", difficulty: "Medium", mealType: ["Dessert"])
-        ]
-        let viewModel = makeViewModel(service: MockRecipeService(recipes: recipes))
-        await viewModel.loadInitialIfNeeded()
-
-        viewModel.selectedDifficulty = "Medium"
-
-        XCTAssertEqual(viewModel.sections.map(\.category), [.desserts])
-    }
 }

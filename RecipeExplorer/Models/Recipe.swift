@@ -22,8 +22,6 @@ struct Recipe: Identifiable, Hashable, Sendable {
     var totalTimeMinutes: Int { prepTimeMinutes + cookTimeMinutes }
 
     var difficultyLevel: Difficulty? { Difficulty(apiValue: difficulty) }
-
-    var category: RecipeCategory { RecipeCategory(mealTypes: mealType) }
 }
 
 extension Recipe: Decodable {

@@ -40,7 +40,6 @@ final class RecipeModelTests: XCTestCase {
         XCTAssertEqual(recipe.id, 1)
         XCTAssertEqual(recipe.name, "Classic Margherita Pizza")
         XCTAssertEqual(recipe.difficultyLevel, .easy)
-        XCTAssertEqual(recipe.category, .mainDishes)
         XCTAssertEqual(recipe.totalTimeMinutes, 35)
         XCTAssertEqual(recipe.rating, 4.6, accuracy: 0.001)
         XCTAssertEqual(recipe.imageURL?.absoluteString, "https://cdn.dummyjson.com/recipe-images/1.webp")
@@ -56,7 +55,6 @@ final class RecipeModelTests: XCTestCase {
         XCTAssertEqual(recipe.difficulty, "")
         XCTAssertNil(recipe.difficultyLevel)
         XCTAssertNil(recipe.imageURL)
-        XCTAssertEqual(recipe.category, .mainDishes)
     }
 
     func testListEndpointURL() throws {
@@ -67,20 +65,6 @@ final class RecipeModelTests: XCTestCase {
     func testSearchEndpointURLEncodesQuery() throws {
         let url = try XCTUnwrap(RecipeEndpoint.search(query: "chicken curry", limit: 10, skip: 0).url)
         XCTAssertEqual(url.absoluteString, "https://dummyjson.com/recipes/search?q=chicken%20curry&limit=10&skip=0")
-    }
-
-    func testCategoryMapping() {
-        XCTAssertEqual(RecipeCategory(mealTypes: ["Beverage"]), .drinks)
-        XCTAssertEqual(RecipeCategory(mealTypes: ["Breakfast", "Beverage"]), .drinks)
-        XCTAssertEqual(RecipeCategory(mealTypes: ["Dessert"]), .desserts)
-        XCTAssertEqual(RecipeCategory(mealTypes: ["Snack", "Dessert"]), .desserts)
-        XCTAssertEqual(RecipeCategory(mealTypes: ["Appetizer"]), .appetizers)
-        XCTAssertEqual(RecipeCategory(mealTypes: ["Appetizer", "Lunch"]), .appetizers)
-        XCTAssertEqual(RecipeCategory(mealTypes: ["Snack", "Side Dish"]), .appetizers)
-        XCTAssertEqual(RecipeCategory(mealTypes: ["Lunch", "Dinner", "Snacks"]), .mainDishes)
-        XCTAssertEqual(RecipeCategory(mealTypes: ["Lunch", "Side Dish"]), .mainDishes)
-        XCTAssertEqual(RecipeCategory(mealTypes: ["Breakfast"]), .mainDishes)
-        XCTAssertEqual(RecipeCategory(mealTypes: []), .mainDishes)
     }
 
     func testDifficultyParsingIsCaseInsensitive() {
@@ -118,7 +102,7 @@ final class RecipeModelTests: XCTestCase {
         XCTAssertEqual(RecipeDetailViewModel.formatMinutes(95), "1 h 35 min")
         XCTAssertEqual(RecipeDetailViewModel.formatMinutes(0), "-")
 
-        XCTAssertEqual(viewModel.subtitle, "Test · Main Dishes")
+        XCTAssertEqual(viewModel.subtitle, "Test · Dinner")
         XCTAssertTrue(viewModel.detailRows.contains(.init(title: "Difficulty", value: "Medium")))
         XCTAssertEqual(viewModel.ratingText, "4.5 (10 reviews)")
 

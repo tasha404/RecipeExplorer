@@ -1,13 +1,6 @@
 import Foundation
 import Observation
 
-struct RecipeSection: Identifiable, Equatable {
-    let category: RecipeCategory
-    let recipes: [Recipe]
-
-    var id: RecipeCategory { category }
-}
-
 @MainActor
 @Observable
 final class RecipeListViewModel {
@@ -50,14 +43,6 @@ final class RecipeListViewModel {
         guard let selectedDifficulty else { return recipes }
         return recipes.filter {
             $0.difficulty.caseInsensitiveCompare(selectedDifficulty) == .orderedSame
-        }
-    }
-
-    var sections: [RecipeSection] {
-        let grouped = Dictionary(grouping: filteredRecipes, by: \.category)
-        return RecipeCategory.allCases.compactMap { category in
-            guard let recipes = grouped[category], !recipes.isEmpty else { return nil }
-            return RecipeSection(category: category, recipes: recipes)
         }
     }
 

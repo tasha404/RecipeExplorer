@@ -20,7 +20,7 @@ final class RecipeDetailViewModel {
     }
 
     var subtitle: String {
-        [recipe.cuisine, recipe.category.title]
+        [recipe.cuisine, recipe.mealType.joined(separator: ", ")]
             .filter { !$0.isEmpty }
             .joined(separator: " · ")
     }
@@ -40,9 +40,6 @@ final class RecipeDetailViewModel {
             rows.append(DetailRow(title: "Calories", value: "\(recipe.caloriesPerServing) kcal per serving"))
         }
         rows.append(DetailRow(title: "Rating", value: ratingText))
-        if !recipe.mealType.isEmpty {
-            rows.append(DetailRow(title: "Meal", value: recipe.mealType.joined(separator: ", ")))
-        }
         if !recipe.tags.isEmpty {
             rows.append(DetailRow(title: "Tags", value: recipe.tags.joined(separator: ", ")))
         }
