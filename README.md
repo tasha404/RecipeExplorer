@@ -1,6 +1,6 @@
 # Recipe Explorer (SwiftUI)
 
-A small iOS app for browsing, searching and filtering recipes from the [DummyJSON Recipes API](https://dummyjson.com/docs/recipes). Built for the Star Media Group mobile developer practical test.
+A small iOS app for browsing, searching and filtering recipes from the [DummyJSON Recipes API](https://dummyjson.com/docs/recipes).
 
 - **Language / UI:** Swift, SwiftUI
 - **Architecture:** MVVM
@@ -15,10 +15,10 @@ A small iOS app for browsing, searching and filtering recipes from the [DummyJSO
 
 | Requirement | Implementation |
 |---|---|
-| **Recipe list** (title + image) | Each row shows the image, name, cuisine, difficulty badge, rating with review count, total time and calories per serving. |
-| **Recipe details** | Hero image, cuisine and meal type, rating, a stats grid (prep, cook and total time, servings, calories, difficulty), tags, an **ingredient checklist** and **numbered steps you can tick off** while cooking. You can share the recipe as text with the system share sheet. |
+| **Recipe list** (title + image) | Each row shows the image, name, cuisine, difficulty, rating, total time and calories per serving. |
+| **Recipe details** | Image, cuisine and meal type, then a details section (difficulty, prep, cook and total time, servings, calories, rating and tags), an **ingredient list you can tick off** while cooking, and numbered instructions. You can share the recipe as text with the system share sheet. |
 | **Search** | Uses the API's `q` parameter (`/recipes/search?q=`). Typing is debounced (400 ms) so the app doesn't send a request on every keystroke, and pressing *Search* on the keyboard runs it straight away. Clearing the field goes back to all recipes. |
-| **Filter by difficulty** | Chips (All / Easy / Medium / Hard) filter **client-side** on the recipes already fetched, with no extra API calls. The chips are built from the difficulty values actually in the data, ordered Easy → Medium → Hard, and show a count for each. The filter also works on search results. |
+| **Filter by difficulty** | A segmented control (All / Easy / Medium) filters **client-side** on the recipes already fetched, with no extra API calls. The options are built from the difficulty values actually in the data, ordered Easy → Medium → Hard. The filter also works on search results. |
 | **Pull-to-refresh** | `.refreshable` on the list reloads page 1 for the current search. |
 
 ### Bonus features
@@ -26,7 +26,7 @@ A small iOS app for browsing, searching and filtering recipes from the [DummyJSO
 | Bonus | Implementation |
 |---|---|
 | **Pagination** | 10 recipes per page using `limit` and `skip` (`/recipes?limit=10&skip=N`). Search results are paged the same way. |
-| **Infinite scroll** | A footer row loads the next page when it scrolls into view. If a difficulty filter leaves too few rows to fill the screen, it keeps loading until the screen is filled or every page has been fetched. |
+| **Infinite scroll** | A footer row loads the next page when it scrolls into view, and shows "No more recipes" once all of them are loaded. If a difficulty filter leaves too few rows to fill the screen, it keeps loading until the screen is filled or every page has been fetched. |
 | **Error handling** | See [Error handling](#error-handling) below. |
 
 ### Extras
@@ -34,7 +34,7 @@ A small iOS app for browsing, searching and filtering recipes from the [DummyJSO
 - Race-condition safety: responses from older searches are ignored when they arrive after a newer one.
 - A larger `URLCache` so images aren't downloaded again when rows scroll back into view.
 - Empty states built with `ContentUnavailableView` (no search results, no recipes for a filter).
-- VoiceOver labels on rows, chips, ratings and checklist items.
+- VoiceOver support on list rows and ingredient checkmarks.
 - SwiftUI previews that run on mock data, with no network needed.
 
 ---
@@ -47,11 +47,12 @@ A small iOS app for browsing, searching and filtering recipes from the [DummyJSO
 
 ## Setup and running
 
-1. Clone or unzip the project:
+1. Clone or download the project:
    ```bash
-   git clone <repo-url>
+   git clone https://github.com/tasha404/RecipeExplorer.git
    cd RecipeExplorer
    ```
+   Or, on GitHub, use **Code → Download ZIP** and unzip it.
 2. Open the project:
    ```bash
    open RecipeExplorer.xcodeproj
@@ -78,6 +79,14 @@ xcodebuild test \
 
 The tests use a mock service, so they don't need a network connection.
 
+### Troubleshooting
+
+| Problem | Fix |
+|---|---|
+| "Couldn't Load Recipes" on launch | Check your internet connection, then tap **Try Again**. |
+| Build fails after pulling changes | **Product → Clean Build Folder** (⇧⌘K), then build again. |
+| No simulators in the device list | Install an iOS runtime in **Xcode → Settings → Components**. |
+
 ---
 
 ## Project structure
@@ -89,22 +98,22 @@ RecipeExplorer/
 ├── Models/
 │   ├── Recipe.swift                     # Recipe model with fault-tolerant decoding
 │   ├── RecipePage.swift                 # { recipes, total, skip, limit } envelope
-│   └── Difficulty.swift                 # Known difficulty levels: ordering and colours
+│   └── Difficulty.swift                 # Known difficulty levels and their ordering
 ├── Networking/
 │   ├── RecipeEndpoint.swift             # URL building for list and search
 │   ├── RecipeService.swift              # RecipeServiceProtocol + URLSession implementation
 │   └── APIError.swift                   # Typed errors with user-friendly messages
 ├── ViewModels/
 │   ├── RecipeListViewModel.swift        # Loading, search, filter, refresh, pagination
-│   └── RecipeDetailViewModel.swift      # Formatting, checklist state, share text
+│   └── RecipeDetailViewModel.swift      # Detail rows, ingredient checkmarks, share text
 ├── Views/
 │   ├── RecipeList/
-│   │   ├── RecipeListView.swift         # List, search bar, states, infinite scroll
-│   │   ├── RecipeRowView.swift
-│   │   └── DifficultyFilterBar.swift
+│   │   ├── RecipeListView.swift         # List, search bar, difficulty picker, states, infinite scroll
+│   │   └── RecipeRowView.swift
 │   ├── RecipeDetail/
 │   │   └── RecipeDetailView.swift
-│   └── Components/                      # RecipeImageView, DifficultyBadge, RatingLabel, FlowLayout
+│   └── Components/
+│       └── RecipeImageView.swift        # AsyncImage with placeholders
 ├── Utilities/
 │   └── PreviewData.swift                # Sample data and service for previews (DEBUG only)
 └── Assets.xcassets
@@ -145,13 +154,14 @@ Decoding is tolerant: only `id` and `name` are required. If a recipe is missing 
 ## Assumptions and design decisions
 
 1. **The list response holds all the detail data.** `/recipes` returns every field (ingredients, instructions and so on), so the details screen uses the recipe it was given and doesn't call `/recipes/{id}`. This avoids an extra request and a loading spinner on every tap.
-2. **The difficulty filter only covers recipes already fetched**, as the brief asks for client-side filtering. Infinite scroll keeps fetching pages while the filtered list is too short to fill the screen. The counts on the chips are for the recipes loaded so far.
-3. **Search is paginated too.** `/recipes/search` accepts `limit` and `skip`, so search results load 10 at a time like the main list.
-4. **The search and the filter work together.** A difficulty filter stays selected when you start a new search and is applied to its results.
-5. **Pull-to-refresh reloads the current view.** If a search is active, it refreshes that search's first page rather than resetting to all recipes.
-6. **Ingredient and step checklists are session-only.** They reset when you leave the screen. Saving them would need persistence, which is outside the scope of the brief.
-7. **Images use `AsyncImage`** (no third-party image library) with a larger shared `URLCache`.
-8. **iOS 17 minimum** so the app can use the Observation framework (`@Observable`), `ContentUnavailableView` and the latest `onChange` API.
+2. **The difficulty filter only covers recipes already fetched**, as the brief asks for client-side filtering. Infinite scroll keeps fetching pages while the filtered list is too short to fill the screen.
+3. **The filter shows only difficulties that exist in the data.** The API currently returns Easy and Medium, so those are the options shown. A Hard option would appear automatically if the data had one.
+4. **Search is paginated too.** `/recipes/search` accepts `limit` and `skip`, so search results load 10 at a time like the main list.
+5. **The search and the filter work together.** A difficulty filter stays selected when you start a new search and is applied to its results.
+6. **Pull-to-refresh reloads the current view.** If a search is active, it refreshes that search's first page rather than resetting to all recipes.
+7. **Ingredient checkmarks are session-only.** They reset when you leave the screen. Saving them would need persistence, which is outside the scope of the brief.
+8. **Images use `AsyncImage`** (no third-party image library) with a larger shared `URLCache`.
+9. **iOS 17 minimum** so the app can use the Observation framework (`@Observable`), `ContentUnavailableView` and the latest `onChange` API.
 
 ## Possible improvements
 
